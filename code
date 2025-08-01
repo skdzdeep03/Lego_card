@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LEGO Robotics Quiz Cards</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #f6f8fc 0%, #e2e8f0 100%);
+            min-height: 100vh;
+        }
+        
+        .card-container {
+            perspective: 1000px;
+        }
+        
+        .card {
+            transition: transform 0.8s, box-shadow 0.3s;
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 1rem;
+        }
+        
+        .card:hover {
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+        }
+        
+        .option-btn {
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+        }
+        
+        .option-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .option-btn.correct {
+            background-color: #10B981;
+            color: white;
+            border-color: #059669;
+        }
+        
+        .option-btn.incorrect {
+            background-color: #EF4444;
+            color: white;
+            border-color: #DC2626;
+        }
+        
+        .option-btn.selected {
+            border-color: #3B82F6;
+        }
+        
+        .progress-bar {
+            height: 10px;
+            border-radius: 5px;
+            background: #e2e8f0;
+            overflow: hidden;
+        }
+        
+        .progress {
+            height: 100%;
+            background: linear-gradient(90deg, #4776E6 0%, #8E54E9 100%);
+            transition: width 0.3s ease;
+        }
+        
+        .category-btn {
+            transition: all 0.3s ease;
+        }
+        
+        .category-btn.active {
+            transform: scale(1.05);
+        }
+        
+        .lego-brick {
+            display: inline-block;
+            position: relative;
+            width: 24px;
+            height: 24px;
+            background-color: #FF4438;
+            border-radius: 3px;
+        }
+        
+        .lego-brick::before {
+            content: "";
+            position: absolute;
+            top: -4px;
+            left: 4px;
+            width: 8px;
+            height: 4px;
+            background-color: #FF4438;
+            border-radius: 2px 2px 0 0;
+        }
+        
+        .lego-brick::after {
+            content: "";
+            position: absolute;
+            top: -4px;
+            right: 4px;
+            width: 8px;
+            height: 4px;
+            background-color: #FF4438;
+            border-radius: 2px 2px 0 0;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .pulse {
+            animation: pulse 1s ease infinite;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        .feedback-message {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-4xl mx-auto">
+        <header class="text-center mb-8">
+            <div class="flex items-center justify-center gap-2 mb-2">
+                <h1 class="text-3xl md:text-4xl font-bold text-gray-800">LEGO Robotics Quiz</h1>
+                <div class="lego-brick"></div>
+            </div>
+            <p class="text-gray-600">Test your knowledge of WeDo 2.0 and SPIKE robotics</p>
+        </header>
+        
+        <div class="flex justify-center gap-4 mb-6">
+            <button id="all-btn" class="category-btn active bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors">
+                All Questions
+            </button>
+            <button id="wedo-btn" class="category-btn bg-yellow-500 hover:bg-yellow-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors">
+                WeDo 2.0
+            </button>
+            <button id="spike-btn" class="category-btn bg-purple-600 hover:bg-purple-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors">
+                SPIKE
+            </button>
+        </div>
+        
+        <div class="bg-white rounded-xl p-6 shadow-lg mb-6">
+            <div class="flex justify-between items-center mb-4">
+                <div>
+                    <span class="text-sm text-gray-500">Question</span>
+                    <span id="current-card" class="font-bold text-gray-700">1</span>
+                    <span class="text-gray-500">/</span>
+                    <span id="total-cards" class="text-gray-500">10</span>
+                </div>
+                <div class="px-3 py-1 rounded-full bg-gray-100 text-sm font-medium" id="category-badge">
+                    WeDo 2.0
+                </div>
+                <div>
+                    <span class="text-sm text-gray-500">Score:</span>
+                    <span id="score-count" class="font-bold text-green-600">0</span>
+                </div>
+            </div>
+            
+            <div class="progress-bar mb-6">
+                <div class="progress" id="progress-bar" style="width: 0%"></div>
+            </div>
+            
+            <div class="card-container mb-6">
+                <div class="card bg-gradient-to-br from-blue-50 to-indigo-50 p-6" id="quiz-card">
+                    <div id="question-section">
+                        <h3 class="text-xl md:text-2xl font-bold text-gray-800 mb-6 text-center" id="question-text">
+                            What is the main programming interface for WeDo 2.0?
+                        </h3>
+                        
+                        <div class="space-y-3" id="options-container">
+                            <!-- Options will be dynamically inserted here -->
+                        </div>
+                        
+                        <div id="feedback-message" class="mt-6 py-3 px-4 rounded-lg text-center hidden feedback-message">
+                            <!-- Feedback will be shown here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex justify-between gap-4">
+                <button id="prev-btn" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-2 px-4 rounded-lg transition-colors w-1/4">
+                    ← Prev
+                </button>
+                <button id="check-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors flex-1">
+                    Check Answer
+                </button>
+                <button id="next-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors w-1/4">
+                    Next →
+                </button>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bg-white rounded-xl p-6 shadow-lg">
+                <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Instructions
+                </h2>
+                <ul class="list-disc pl-5 text-gray-600 space-y-2">
+                    <li>Select the correct answer from the options provided</li>
+                    <li>Click "Check Answer" to see if you're right</li>
+                    <li>Navigate through questions with Next and Previous buttons</li>
+                    <li>Filter questions by category using the buttons at the top</li>
+                    <li>Try to get the highest score possible!</li>
+                </ul>
+            </div>
+            
+            <div class="bg-white rounded-xl p-6 shadow-lg">
+                <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    </svg>
+                    Your Progress
+                </h2>
+                <div class="mb-4">
+                    <div class="flex justify-between text-sm mb-1">
+                        <span>Questions Attempted:</span>
+                        <span id="questions-attempted">0/10</span>
+                    </div>
+                    <div class="flex justify-between text-sm mb-1">
+                        <span>Correct Answers:</span>
+                        <span id="correct-answers">0</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span>Accuracy:</span>
+                        <span id="accuracy">0%</span>
+                    </div>
+                </div>
+                
+                <div class="mt-6 flex justify-center">
+                    <button id="restart-btn" class="bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 px-6 rounded-lg transition-colors">
+                        Restart Quiz
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Quiz data
+            const quizData = [
+                // WeDo 2.0 Questions
+                { 
+                    question: "What is the main programming interface for WeDo 2.0?", 
+                    options: [
+                        "Block-based programming interface",
+                        "Python coding",
+                        "JavaScript coding",
+                        "C++ programming"
+                    ],
+                    correctAnswer: 0,
+                    category: "wedo" 
+                },
+                { 
+                    question: "What are the two main sensors included in the WeDo 2.0 core set?", 
+                    options: [
+                        "Light sensor and sound sensor",
+                        "Motion sensor and tilt sensor",
+                        "Color sensor and ultrasonic sensor",
+                        "Temperature sensor and pressure sensor"
+                    ],
+                    correctAnswer: 1,
+                    category: "wedo" 
+                },
+                { 
+                    question: "What type of motor is included in the WeDo 2.0 set?", 
+                    options: [
+                        "Servo motor",
+                        "Large motor",
+                        "Medium motor with rotation sensor",
+                        "Stepper motor"
+                    ],
+                    correctAnswer: 2,
+                    category: "wedo" 
+                },
+                { 
+                    question: "How does the WeDo 2.0 hub connect to devices?", 
+                    options: [
+                        "Via USB cable",
+                        "Via Wi-Fi",
+                        "Via Bluetooth Low Energy (BLE)",
+                        "Via infrared sensor"
+                    ],
+                    correctAnswer: 2,
+                    category: "wedo" 
+                },
+                { 
+                    question: "What age group is WeDo 2.0 designed for?", 
+                    options: [
+                        "Preschool (3-6 years old)",
+                        "Elementary school (7-10 years old)",
+                        "Middle school (11-13 years old)",
+                        "High school (14-18 years old)"
+                    ],
+                    correctAnswer: 1,
+                    category: "wedo" 
+                },
+                
+                // SPIKE Questions
+                { 
+                    question: "What programming languages can be used with LEGO SPIKE?", 
+                    options: [
+                        "Only Python",
+                        "Only block-based programming",
+                        "Block-based programming and Python",
+                        "JavaScript and C++"
+                    ],
+                    correctAnswer: 2,
+                    category: "spike" 
+                },
+                { 
+                    question: "What is the name of the main controller in SPIKE Prime?", 
+                    options: [
+                        "SPIKE Prime Hub",
+                        "EV3 Brick",
+                        "NXT Intelligent Brick",
+                        "WeDo Smart Hub"
+                    ],
+                    correctAnswer: 0,
+                    category: "spike" 
+                },
+                { 
+                    question: "How many ports does the SPIKE Prime Hub have?", 
+                    options: [
+                        "4 input/output ports",
+                        "6 input/output ports",
+                        "8 input/output ports",
+                        "10 input/output ports"
+                    ],
+                    correctAnswer: 1,
+                    category: "spike" 
+                },
+                { 
+                    question: "What display feature does the SPIKE Prime Hub have?", 
+                    options: [
+                        "LCD screen",
+                        "5x5 LED matrix display",
+                        "OLED display",
+                        "No display"
+                    ],
+                    correctAnswer: 1,
+                    category: "spike" 
+                },
+                { 
+                    question: "What sensors are included in the SPIKE Prime core set?", 
+                    options: [
+                        "Only ultrasonic sensor",
+                        "Color sensor and gyro sensor",
+                        "Color sensor, distance sensor, and force sensor",
+                        "Temperature sensor and humidity sensor"
+                    ],
+                    correctAnswer: 2,
+                    category: "spike" 
+                }
+            ];
+            
+            // DOM elements
+            const questionTextEl = document.getElementById('question-text');
+            const optionsContainerEl = document.getElementById('options-container');
+            const feedbackMessageEl = document.getElementById('feedback-message');
+            const currentCardEl = document.getElementById('current-card');
+            const totalCardsEl = document.getElementById('total-cards');
+            const categoryBadgeEl = document.getElementById('category-badge');
+            const progressBarEl = document.getElementById('progress-bar');
+            const scoreCountEl = document.getElementById('score-count');
+            const questionsAttempted = document.getElementById('questions-attempted');
+            const correctAnswers = document.getElementById('correct-answers');
+            const accuracy = document.getElementById('accuracy');
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const checkBtn = document.getElementById('check-btn');
+            const restartBtn = document.getElementById('restart-btn');
+            const allBtn = document.getElementById('all-btn');
+            const wedoBtn = document.getElementById('wedo-btn');
+            const spikeBtn = document.getElementById('spike-btn');
+            
+            // Game state
+            let currentQuestionIndex = 0;
+            let score = 0;
+            let attemptedQuestions = new Set();
+            let activeQuestions = [...quizData];
+            let currentCategory = 'all';
+            let selectedOption = null;
+            let questionAnswered = false;
+            
+            // Initialize
+            updateTotalCards();
+            updateQuestion();
+            
+            // Event listeners
+            prevBtn.addEventListener('click', function() {
+                if (currentQuestionIndex > 0) {
+                    currentQuestionIndex--;
+                    updateQuestion();
+                    resetQuestionState();
+                }
+            });
+            
+            nextBtn.addEventListener('click', function() {
+                if (currentQuestionIndex < activeQuestions.length - 1) {
+                    currentQuestionIndex++;
+                    updateQuestion();
+                    resetQuestionState();
+                }
+            });
+            
+            checkBtn.addEventListener('click', function() {
+                if (selectedOption === null) {
+                    showFeedback("Please select an answer first!", "warning");
+                    return;
+                }
+                
+                if (questionAnswered) {
+                    // If already answered, move to next question
+                    if (currentQuestionIndex < activeQuestions.length - 1) {
+                        currentQuestionIndex++;
+                        updateQuestion();
+                        resetQuestionState();
+                    }
+                    return;
+                }
+                
+                const question = activeQuestions[currentQuestionIndex];
+                const globalIndex = getGlobalIndex(currentQuestionIndex);
+                
+                // Mark as attempted if not already
+                if (!attemptedQuestions.has(globalIndex)) {
+                    attemptedQuestions.add(globalIndex);
+                }
+                
+                const optionButtons = document.querySelectorAll('.option-btn');
+                
+                // Check if answer is correct
+                if (selectedOption === question.correctAnswer) {
+                    // Correct answer
+                    score++;
+                    scoreCountEl.textContent = score;
+                    optionButtons[selectedOption].classList.add('correct');
+                    showFeedback("Correct! Well done!", "success");
+                } else {
+                    // Incorrect answer
+                    optionButtons[selectedOption].classList.add('incorrect');
+                    optionButtons[question.correctAnswer].classList.add('correct');
+                    showFeedback(`Incorrect. The correct answer is: ${question.options[question.correctAnswer]}`, "error");
+                }
+                
+                questionAnswered = true;
+                updateProgress();
+                
+                // Change button text
+                checkBtn.textContent = "Next Question";
+            });
+            
+            restartBtn.addEventListener('click', function() {
+                currentQuestionIndex = 0;
+                score = 0;
+                attemptedQuestions = new Set();
+                scoreCountEl.textContent = '0';
+                updateQuestion();
+                resetQuestionState();
+                updateProgress();
+                
+                // Animation for restart button
+                restartBtn.classList.add('bg-blue-600');
+                setTimeout(() => {
+                    restartBtn.classList.remove('bg-blue-600');
+                }, 300);
+            });
+            
+            allBtn.addEventListener('click', function() {
+                setCategory('all');
+                setActiveButton(allBtn);
+            });
+            
+            wedoBtn.addEventListener('click', function() {
+                setCategory('wedo');
+                setActiveButton(wedoBtn);
+            });
+            
+            spikeBtn.addEventListener('click', function() {
+                setCategory('spike');
+                setActiveButton(spikeBtn);
+            });
+            
+            // Helper functions
+            function updateQuestion() {
+                const question = activeQuestions[currentQuestionIndex];
+                questionTextEl.textContent = question.question;
+                currentCardEl.textContent = currentQuestionIndex + 1;
+                
+                // Clear options container
+                optionsContainerEl.innerHTML = '';
+                
+                // Add options
+                question.options.forEach((option, index) => {
+                    const optionBtn = document.createElement('button');
+                    optionBtn.className = 'option-btn w-full text-left py-3 px-4 rounded-lg bg-white hover:bg-gray-50 text-gray-800 transition-colors';
+                    optionBtn.innerHTML = `
+                        <div class="flex items-center">
+                            <div class="w-6 h-6 rounded-full border-2 border-gray-300 flex items-center justify-center mr-3">
+                                <div class="option-indicator w-3 h-3 rounded-full bg-blue-600 hidden"></div>
+                            </div>
+                            <span>${option}</span>
+                        </div>
+                    `;
+                    
+                    optionBtn.addEventListener('click', function() {
+                        if (questionAnswered) return; // Prevent selection after answering
+                        
+                        // Remove selected class from all options
+                        document.querySelectorAll('.option-btn').forEach(btn => {
+                            btn.classList.remove('selected');
+                            btn.querySelector('.option-indicator').classList.add('hidden');
+                        });
+                        
+                        // Add selected class to clicked option
+                        optionBtn.classList.add('selected');
+                        optionBtn.querySelector('.option-indicator').classList.remove('hidden');
+                        
+                        selectedOption = index;
+                    });
+                    
+                    optionsContainerEl.appendChild(optionBtn);
+                });
+                
+                // Update category badge
+                if (question.category === 'wedo') {
+                    categoryBadgeEl.textContent = 'WeDo 2.0';
+                    categoryBadgeEl.className = 'px-3 py-1 rounded-full bg-yellow-100 text-yellow-800 text-sm font-medium';
+                } else {
+                    categoryBadgeEl.textContent = 'SPIKE';
+                    categoryBadgeEl.className = 'px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-sm font-medium';
+                }
+                
+                // Hide feedback message
+                feedbackMessageEl.classList.add('hidden');
+                
+                // Update button states
+                prevBtn.disabled = currentQuestionIndex === 0;
+                prevBtn.classList.toggle('opacity-50', currentQuestionIndex === 0);
+                nextBtn.disabled = currentQuestionIndex === activeQuestions.length - 1;
+                nextBtn.classList.toggle('opacity-50', currentQuestionIndex === activeQuestions.length - 1);
+                
+                // Reset check button text
+                checkBtn.textContent = "Check Answer";
+                
+                // Check if this question was already attempted
+                const globalIndex = getGlobalIndex(currentQuestionIndex);
+                if (attemptedQuestions.has(globalIndex)) {
+                    // If already attempted, show the answer
+                    setTimeout(() => {
+                        const optionButtons = document.querySelectorAll('.option-btn');
+                        optionButtons[question.correctAnswer].classList.add('correct');
+                        
+                        // If user got it wrong before, show that too
+                        const userAnswer = getUserAnswer(globalIndex);
+                        if (userAnswer !== null && userAnswer !== question.correctAnswer) {
+                            optionButtons[userAnswer].classList.add('incorrect');
+                        }
+                        
+                        questionAnswered = true;
+                        checkBtn.textContent = "Next Question";
+                    }, 100);
+                }
+            }
+            
+            function resetQuestionState() {
+                selectedOption = null;
+                questionAnswered = false;
+            }
+            
+            function showFeedback(message, type) {
+                feedbackMessageEl.textContent = message;
+                feedbackMessageEl.classList.remove('hidden', 'bg-green-100', 'text-green-800', 'bg-red-100', 'text-red-800', 'bg-yellow-100', 'text-yellow-800');
+                
+                if (type === 'success') {
+                    feedbackMessageEl.classList.add('bg-green-100', 'text-green-800');
+                } else if (type === 'error') {
+                    feedbackMessageEl.classList.add('bg-red-100', 'text-red-800');
+                } else if (type === 'warning') {
+                    feedbackMessageEl.classList.add('bg-yellow-100', 'text-yellow-800');
+                }
+                
+                feedbackMessageEl.classList.add('fade-in');
+            }
+            
+            function updateProgress() {
+                questionsAttempted.textContent = `${attemptedQuestions.size}/${quizData.length}`;
+                correctAnswers.textContent = score;
+                
+                const accuracyValue = attemptedQuestions.size > 0 
+                    ? Math.round((score / attemptedQuestions.size) * 100) 
+                    : 0;
+                accuracy.textContent = `${accuracyValue}%`;
+                
+                const progress = (attemptedQuestions.size / quizData.length) * 100;
+                progressBarEl.style.width = `${progress}%`;
+                
+                if (attemptedQuestions.size === quizData.length) {
+                    // All questions answered
+                    setTimeout(() => {
+                        const finalScore = Math.round((score / quizData.length) * 100);
+                        let message = `Quiz Complete!\nYour score: ${score} out of ${quizData.length} (${finalScore}%)`;
+                        
+                        if (finalScore >= 90) {
+                            message += "\nExcellent! You're a LEGO robotics expert!";
+                        } else if (finalScore >= 70) {
+                            message += "\nGreat job! You know your LEGO robotics well!";
+                        } else if (finalScore >= 50) {
+                            message += "\nGood effort! Keep learning about LEGO robotics!";
+                        } else {
+                            message += "\nKeep practicing to improve your LEGO robotics knowledge!";
+                        }
+                        
+                        alert(message);
+                    }, 500);
+                }
+            }
+            
+            function setCategory(category) {
+                currentCategory = category;
+                
+                if (category === 'all') {
+                    activeQuestions = [...quizData];
+                } else {
+                    activeQuestions = quizData.filter(question => question.category === category);
+                }
+                
+                currentQuestionIndex = 0;
+                updateTotalCards();
+                updateQuestion();
+                resetQuestionState();
+            }
+            
+            function setActiveButton(button) {
+                // Remove active class from all buttons
+                allBtn.classList.remove('active');
+                wedoBtn.classList.remove('active');
+                spikeBtn.classList.remove('active');
+                
+                allBtn.classList.remove('bg-blue-600');
+                wedoBtn.classList.remove('bg-yellow-600');
+                spikeBtn.classList.remove('bg-purple-700');
+                
+                allBtn.classList.add('bg-blue-500');
+                wedoBtn.classList.add('bg-yellow-500');
+                spikeBtn.classList.add('bg-purple-600');
+                
+                // Add active class to selected button
+                button.classList.add('active');
+                
+                if (button === allBtn) {
+                    button.classList.remove('bg-blue-500');
+                    button.classList.add('bg-blue-600');
+                } else if (button === wedoBtn) {
+                    button.classList.remove('bg-yellow-500');
+                    button.classList.add('bg-yellow-600');
+                } else if (button === spikeBtn) {
+                    button.classList.remove('bg-purple-600');
+                    button.classList.add('bg-purple-700');
+                }
+            }
+            
+            function updateTotalCards() {
+                totalCardsEl.textContent = activeQuestions.length;
+            }
+            
+            function getGlobalIndex(localIndex) {
+                if (currentCategory === 'all') {
+                    return localIndex;
+                }
+                
+                const question = activeQuestions[localIndex];
+                return quizData.findIndex(q => 
+                    q.question === question.question && q.category === question.category
+                );
+            }
+            
+            // This would need to be implemented to track user answers
+            // For now, just returns null
+            function getUserAnswer(globalIndex) {
+                return null; // In a real implementation, this would return the user's previous answer
+            }
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9686abfeb749ff9a',t:'MTc1NDA2NTMyMS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
